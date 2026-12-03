@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lecture Tracker</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--text:#1b1d2e;--mute:#6b7090;--line:#d9dcee;--box:#eef0fa;--a:#6d4df2;--ok:#1fb89a;--rev:#f0a020;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b1e;--card:#14142e;--text:#f0f0ff;--mute:#8d90b8;--line:#2a2a55;--box:#0d0d24;--a:#8b6dff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0b1e;--card:#14142e;--text:#f0f0ff;--mute:#8d90b8;--line:#2a2a55;--box:#0d0d24;--a:#8b6dff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:16px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:26px;margin:4px 0 2px}
+.sub{color:var(--mute);font-size:13px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat{text-align:center}.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--mute)}
+.bar{height:8px;border-radius:6px;background:var(--box);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--ok));width:0;transition:width .3s}
+.tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}
+.tab{flex:1;min-width:max-content;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--a);color:#fff;border-color:var(--a)}
+.subj{margin-bottom:10px}
+.head{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.head small{color:var(--mute);font-weight:500}
+.boxes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.b{width:36px;height:36px;border-radius:9px;border:2px solid var(--a);background:var(--box);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;padding:0}
+.b.d{background:var(--ok);border-color:var(--ok);color:#fff}
+.b.r{background:var(--rev);border-color:var(--rev);color:#fff}
+.hint{color:var(--mute);font-size:12px;margin:10px 2px}
+.reset{background:none;border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>📚 Lecture Tracker</h1>
+<div class="sub">Tap a box: ✓ done, tap again: ★ needs review, again: clear.</div>
+<div class="stats">
+<div class="card stat"><b id="tot">0</b><span>Total lectures</span></div>
+<div class="card stat"><b id="don">0</b><span>Completed</span></div>
+<div class="card stat"><b id="pct">0%</b><span>Progress</span><div class="bar"><i id="pbar"></i></div></div>
+</div>
+<div class="tabs" id="tabs"></div>
+<div id="list"></div>
+<div class="hint" id="hint"></div>
+<button class="reset" id="reset">Reset module</button>
+</div>
+<script>
+var DATA={
+"CNS":[["Anatomy",12],["Physiology",7],["Histology",6],["Micro",6],["Pharma",5],["Bio",4],["Integrated",3],["Patho",2],["Para",1]],
+"Special Sense":[["Anatomy",5],["Physiology",4],["Histology",4],["Micro",4],["Patho",2],["Pharma",1],["Bio",1]],
+"Locomotor":[["Anatomy",6],["Micro",3],["Histology",2],["Physiology",2],["Pharma",2],["Patho",2]]
+};
+var KEY="lecture-tracker-v1",state={},cur="CNS";
+try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){state={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function arr(m,s,n){var k=m+"|"+s;if(!state[k]||state[k].length!==n)state[k]=new Array(n).fill(0);return state[k]}
+function count(m){var t=0,d=0;DATA[m].forEach(function(x){var a=arr(m,x[0],x[1]);t+=x[1];a.forEach(function(v){if(v===1)d++})});return[t,d]}
+function render(){
+var T=0,D=0;Object.keys(DATA).forEach(function(m){var c=count(m);T+=c[0];D+=c[1]});
+document.getElementById("tot").textContent=T;
+document.getElementById("don").textContent=D;
+var p=T?Math.round(D/T*100):0;
+document.getElementById("pct").textContent=p+"%";
+document.getElementById("pbar").style.width=p+"%";
+var tabs=document.getElementById("tabs");tabs.innerHTML="";
+Object.keys(DATA).forEach(function(m){var c=count(m),b=document.createElement("button");
+b.className="tab"+(m===cur?" on":"");b.textContent=m+" · "+c[1]+"/"+c[0];
+b.onclick=function(){cur=m;render()};tabs.appendChild(b)});
+var list=document.getElementById("list");list.innerHTML="";
+DATA[cur].forEach(function(x){
+var name=x[0],n=x[1],a=arr(cur,name,n),d=a.filter(function(v){return v===1}).length;
+var c=document.createElement("div");c.className="card subj";
+c.innerHTML='<div class="head"><span>'+name+'</span><small>'+d+'/'+n+' · '+Math.round(d/n*100)+'%</small></div><div class="bar"><i style="width:'+(d/n*100)+'%"></i></div>';
+var w=document.createElement("div");w.className="boxes";
+a.forEach(function(v,i){var b=document.createElement("button");
+b.className="b"+(v===1?" d":v===2?" r":"");b.textContent=v===1?"✓":v===2?"★":(i+1);
+b.setAttribute("aria-label",name+" lecture "+(i+1));
+b.onclick=function(){a[i]=(a[i]+1)%3;save();render()};w.appendChild(b)});
+c.appendChild(w);list.appendChild(c)});
+var rv=0;DATA[cur].forEach(function(x){arr(cur,x[0],x[1]).forEach(function(v){if(v===2)rv++})});
+document.getElementById("hint").textContent=rv?("★ marked for review: "+rv):"";
+}
+document.getElementById("reset").onclick=function(){
+if(!confirm("Reset all boxes in "+cur+"?"))return;
+DATA[cur].forEach(function(x){state[cur+"|"+x[0]]=new Array(x[1]).fill(0)});save();render()};
+render();
+</script>
+</body>
+</html>
